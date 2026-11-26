@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenTools — Free Client-Side Developer & Productivity Suite</title>
+    <meta name="description" content="12+ fast, private, client-side online tools including Pomodoro Timer, Multi-Timer Grid, Text Analyzer, QR Generator, Password Generator, JSON Formatter, and Converters.">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- FontAwesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- QRCode.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* OLED Pitch-Black Theme Overrides */
+        html.oled body {
+            background-color: #000000 !important;
+            color: #f8fafc !important;
+        }
+        html.oled .oled-card {
+            background-color: #09090b !important;
+            border-color: #27272a !important;
+        }
+        html.oled .oled-surface {
+            background-color: #000000 !important;
+            border-color: #27272a !important;
+        }
+        html.oled header, html.oled footer {
+            background-color: rgba(0, 0, 0, 0.88) !important;
+            border-color: #27272a !important;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+
+        /* Pomodoro Circular Ring */
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Subtle Entrance Animation */
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.97) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal {
+            animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Sticky Glass Header -->
+    <header class="sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <button onclick="resetFilters()" class="flex items-center gap-2.5 text-left group focus:outline-none">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-layer-group text-base"></i>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white">OpenTools</span>
+                    <span class="hidden sm:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold">12-in-1</span>
+                </div>
+            </button>
+
+            <!-- Instant Search Input (Desktop) -->
+            <div class="flex-1 max-w-md hidden md:block">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="desktop-search" placeholder="Search 12 tools (e.g. JSON, BMI, Pomodoro, Base64)..." 
+                        class="w-full pl-9 pr-16 py-2 text-sm bg-slate-100 dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                    <kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700">Ctrl+K</kbd>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-2">
+                <!-- Favorites Filter -->
+                <button id="fav-filter-btn" onclick="toggleFavoritesFilter()" title="Show Bookmarked Tools"
+                    class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 oled-card hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-all">
+                    <i id="fav-filter-icon" class="fa-regular fa-star text-amber-500"></i>
+                    <span class="hidden sm:inline">Starred</span>
+                    <span id="fav-count-badge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px]">0</span>
+                </button>
+
+                <!-- Theme Cycler (Light -> Dark -> OLED) -->
+                <button onclick="cycleTheme()" title="Cycle Theme: Light / Dark / Pitch-Black OLED"
+                    class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 oled-card hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-all">
+                    <i id="theme-icon" class="fa-solid fa-moon text-indigo-500"></i>
+                    <span id="theme-label" class="hidden sm:inline">Dark</span>
+                </button>
+
+                <!-- Keyboard Shortcuts Guide Button -->
+                <button onclick="openShortcutsModal()" title="Keyboard Shortcuts (?)"
+                    class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 oled-card hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all">
+                    <i class="fa-solid fa-keyboard text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7">
+        <!-- Hero Banner -->
+        <div class="text-center max-w-2xl mx-auto mb-6">
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Fast, Private <span class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">Browser Utilities</span>
+            </h1>
+            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-2">
+                Zero server uploads. Everything executes locally in your browser with instant copy & export.
+            </p>
+
+            <!-- Mobile Search -->
+            <div class="mt-4 md:hidden relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="mobile-search" placeholder="Search 12 tools..." 
+                    class="w-full pl-9 pr-4 py-2.5 text-sm bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+        </div>
+
+        <!-- Recently Used Strip -->
+        <div id="recent-bar" class="hidden mb-6 bg-white dark:bg-slate-900/70 oled-card border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2.5 flex items-center gap-3 overflow-x-auto">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i> Recent:
+            </span>
+            <div id="recent-items" class="flex items-center gap-2"></div>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar">
+            <button onclick="setCategory('all')" id="tab-all" class="cat-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm">
+                All Tools (12)
+            </button>
+            <button onclick="setCategory('time')" id="tab-time" class="cat-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40">
+                <i class="fa-solid fa-clock text-indigo-500 mr-1.5"></i>Time & Productivity
+            </button>
+            <button onclick="setCategory('text')" id="tab-text" class="cat-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40">
+                <i class="fa-solid fa-align-left text-emerald-500 mr-1.5"></i>Text & Content
+            </button>
+            <button onclick="setCategory('security')" id="tab-security" class="cat-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40">
+                <i class="fa-solid fa-shield-halved text-purple-500 mr-1.5"></i>Generators & Security
+            </button>
+            <button onclick="setCategory('calculators')" id="tab-calculators" class="cat-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40">
+                <i class="fa-solid fa-calculator text-amber-500 mr-1.5"></i>Calculators & Converters
+            </button>
+            <button onclick="setCategory('developer')" id="tab-developer" class="cat-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40">
+                <i class="fa-solid fa-code text-sky-500 mr-1.5"></i>Developer & Network
+            </button>
+        </div>
+
+        <!-- Tools Grid -->
+        <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+        <!-- Empty Search State -->
+        <div id="empty-state" class="hidden text-center py-16">
+            <div class="w-14 h-14 rounded-2xl bg-slate-200/70 dark:bg-slate-900 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </div>
+            <h3 class="text-base font-bold">No tools matched your filter</h3>
+            <p class="text-xs text-slate-500 mt-1">Try clearing your search term or switching back to All Tools.</p>
+            <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition-all">
+                Reset All Filters
+            </button>
+        </div>
+    </main>
+
+    <!-- Tool Workspace Modal -->
+    <div id="tool-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeToolModal()"></div>
+        <div class="relative bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden z-10 my-auto animate-modal">
+            <!-- Workspace Header -->
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-950/40">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="ws-icon" class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0"></div>
+                    <div class="min-w-0">
+                        <h2 id="ws-title" class="text-base sm:text-lg font-bold truncate"></h2>
+                        <p id="ws-desc" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="ws-fav-btn" onclick="toggleCurrentToolFavorite()" title="Bookmark Tool"
+                        class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-400 transition-colors">
+                        <i class="fa-regular fa-star"></i>
+                    </button>
+                    <button onclick="closeToolModal()" title="Close (Esc)"
+                        class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-red-500/10 hover:text-red-500 flex items-center justify-center text-slate-400 transition-colors">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dynamic Workspace Body -->
+            <div id="ws-body" class="p-5 sm:p-6 max-h-[80vh] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div id="shortcuts-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeShortcutsModal()"></div>
+        <div class="relative bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl shadow-2xl p-6 z-10 animate-modal">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-keyboard text-indigo-500"></i> Keyboard Shortcuts
+                </h3>
+                <button onclick="closeShortcutsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-2.5 text-xs">
+                <div class="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-600 dark:text-slate-300">Focus Instant Search</span>
+                    <div class="flex gap-1"><kbd class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-mono">/</kbd> or <kbd class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-mono">Ctrl + K</kbd></div>
+                </div>
+                <div class="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-600 dark:text-slate-300">Open Shortcuts Help</span>
+                    <kbd class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-mono">?</kbd>
+                </div>
+                <div class="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-600 dark:text-slate-300">Close Active Modal</span>
+                    <kbd class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-mono">Esc</kbd>
+                </div>
+                <div class="flex items-center justify-between py-2">
+                    <span class="text-slate-600 dark:text-slate-300">Cycle Theme (Light / Dark / OLED)</span>
+                    <kbd class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-mono">Alt + T</kbd>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>100% Client-Side Execution • Offline Ready • GitHub Pages Compatible</span>
+            </div>
+            <div>
+                <span class="font-bold text-slate-700 dark:text-slate-300">OpenTools</span> &copy; <span id="footer-year"></span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           1. CORE STATE, STORAGE & THEME MANAGEMENT
+           ========================================================================== */
+        const THEMES = ['light', 'dark', 'oled'];
+        let currentTheme = localStorage.getItem('ot_theme') || 'dark';
+        let favorites = JSON.parse(localStorage.getItem('ot_favorites') || '[]');
+        let recentTools = JSON.parse(localStorage.getItem('ot_recent') || '[]');
+        let activeCategory = 'all';
+        let searchQuery = '';
+        let showFavoritesOnly = false;
+        let currentOpenToolId = null;
+
+        const TOOLS_DATA = [
+            {
+                id: 'pomodoro',
+                title: 'Pomodoro & Focus Timer',
+                category: 'time',
+                catLabel: 'Time & Productivity',
+                icon: 'fa-solid fa-hourglass-half',
+                color: 'text-indigo-500 bg-indigo-500/10',
+                desc: 'Customizable work/break intervals, task labels, Wake Lock, session tracker & Web Audio chime.'
+            },
+            {
+                id: 'stopwatch',
+                title: 'Stopwatch & Lap Tracker',
+                category: 'time',
+                catLabel: 'Time & Productivity',
+                icon: 'fa-solid fa-stopwatch',
+                color: 'text-sky-500 bg-sky-500/10',
+                desc: 'Millisecond precision timer with split laps, fastest/slowest highlights, Markdown copy & CSV export.'
+            },
+            {
+                id: 'multitimer',
+                title: 'Multi-Timer Grid',
+                category: 'time',
+                catLabel: 'Time & Productivity',
+                icon: 'fa-solid fa-table-cells-large',
+                color: 'text-violet-500 bg-violet-500/10',
+                desc: 'Create, color-code, and run multiple independent countdown timers simultaneously on one screen.'
+            },
+            {
+                id: 'textanalyzer',
+                title: 'Word, Char & Case Analyzer',
+                category: 'text',
+                catLabel: 'Text & Content',
+                icon: 'fa-solid fa-align-left',
+                color: 'text-emerald-500 bg-emerald-500/10',
+                desc: 'Live word, character, sentence, reading/speaking time metrics + instant case & space transformers.'
+            },
+            {
+                id: 'qrcode',
+                title: 'QR Code Studio',
+                category: 'security',
+                catLabel: 'Generators & Security',
+                icon: 'fa-solid fa-qrcode',
+                color: 'text-pink-500 bg-pink-500/10',
+                desc: 'Generate high-contrast QR codes with custom foreground/background colors, sizes & PNG export.'
+            },
+            {
+                id: 'password',
+                title: 'Password & Passphrase Gen',
+                category: 'security',
+                catLabel: 'Generators & Security',
+                icon: 'fa-solid fa-key',
+                color: 'text-purple-500 bg-purple-500/10',
+                desc: 'Cryptographic random passwords, memorable word passphrases, entropy meter & bulk 5x generator.'
+            },
+            {
+                id: 'uuidpicker',
+                title: 'UUID v4 & Random Picker',
+                category: 'security',
+                catLabel: 'Generators & Security',
+                icon: 'fa-solid fa-dice',
+                color: 'text-fuchsia-500 bg-fuchsia-500/10',
+                desc: 'Bulk UUID v4 generator, non-repeating random number drawer & raffle name winner picker.'
+            },
+            {
+                id: 'healthcalc',
+                title: 'BMI, BMR & TDEE Calculator',
+                category: 'calculators',
+                catLabel: 'Calculators & Converters',
+                icon: 'fa-solid fa-heart-pulse',
+                color: 'text-rose-500 bg-rose-500/10',
+                desc: 'Metric & Imperial body mass index, Mifflin-St Jeor basal metabolic rate & daily calorie targets.'
+            },
+            {
+                id: 'percentcalc',
+                title: 'Percentage, Discount & Tip',
+                category: 'calculators',
+                catLabel: 'Calculators & Converters',
+                icon: 'fa-solid fa-percent',
+                color: 'text-amber-500 bg-amber-500/10',
+                desc: 'Multi-mode percentage solver, retail sale discount calculator & restaurant bill splitter with tip.'
+            },
+            {
+                id: 'unitconv',
+                title: 'Unit & Data Storage Converter',
+                category: 'calculators',
+                catLabel: 'Calculators & Converters',
+                icon: 'fa-solid fa-right-left',
+                color: 'text-teal-500 bg-teal-500/10',
+                desc: 'Real-time conversion across Length, Weight, Temperature, Time, and Decimal/Binary Data (MB/MiB).'
+            },
+            {
+                id: 'jsonfmt',
+                title: 'JSON Formatter & Validator',
+                category: 'developer',
+                catLabel: 'Developer & Network',
+                icon: 'fa-solid fa-brackets-curly',
+                color: 'text-cyan-500 bg-cyan-500/10',
+                desc: 'Validate JSON syntax with line error reporting, pretty-print (2/4 spaces), or minify payloads.'
+            },
+            {
+                id: 'devcodec',
+                title: 'Base64, URL & Color Studio',
+                category: 'developer',
+                catLabel: 'Developer & Network',
+                icon: 'fa-solid fa-palette',
+                color: 'text-orange-500 bg-orange-500/10',
+                desc: 'UTF-8 safe Base64 & URL encoder/decoder plus live HEX ↔ RGB ↔ HSL color swatch converter.'
+            }
+        ];
+
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            html.classList.remove('dark', 'oled');
+            const icon = document.getElementById('theme-icon');
+            const label = document.getElementById('theme-label');
+
+            if (theme === 'dark') {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-moon text-indigo-400';
+                label.innerText = 'Dark';
+            } else if (theme === 'oled') {
+                html.classList.add('dark', 'oled');
+                icon.className = 'fa-solid fa-circle-half-stroke text-emerald-400';
+                label.innerText = 'OLED';
+            } else {
+                icon.className = 'fa-solid fa-sun text-amber-500';
+                label.innerText = 'Light';
+            }
+            localStorage.setItem('ot_theme', theme);
+        }
+
+        function cycleTheme() {
+            const nextIndex = (THEMES.indexOf(currentTheme) + 1) % THEMES.length;
+            currentTheme = THEMES[nextIndex];
+            applyTheme(currentTheme);
+            showToast(`Theme switched to ${currentTheme.toUpperCase()}`);
+        }
+
+        /* ==========================================================================
+           2. TOAST NOTIFICATIONS, CLIPBOARD & WEB AUDIO SYNTH
+           ========================================================================== */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const iconClass = type === 'error' ? 'fa-circle-exclamation text-red-500' : 'fa-circle-check text-emerald-500';
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold border border-slate-700 dark:border-slate-200 transition-all duration-200 opacity-0 translate-y-2';
+            toast.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 220);
+            }, 2600);
+        }
+
+        function copyText(text, msg = 'Copied to clipboard!') {
+            if (!text && text !== 0) return;
+            const el = document.createElement('textarea');
+            el.value = String(text);
+            el.style.position = 'fixed';
+            el.style.opacity = '0';
+            document.body.appendChild(el);
+            el.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg);
+            } catch (e) {
+                showToast('Unable to copy text', 'error');
+            } finally {
+                document.body.removeChild(el);
+            }
+        }
+
+        function triggerAlarmChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    const start = ctx.currentTime + idx * 0.13;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.14, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.65);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.65);
+                });
+            } catch (e) {
+                console.warn('Web Audio unavailable:', e);
+            }
+        }
+
+        /* ==========================================================================
+           3. DASHBOARD GRID, SEARCH, FAVORITES & RECENTLY USED
+           ========================================================================== */
+        function updateFavoritesUI() {
+            const badge = document.getElementById('fav-count-badge');
+            const icon = document.getElementById('fav-filter-icon');
+            const btn = document.getElementById('fav-filter-btn');
+            if (favorites.length > 0) {
+                badge.innerText = favorites.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+            if (showFavoritesOnly) {
+                icon.className = 'fa-solid fa-star text-amber-500';
+                btn.classList.add('border-amber-500/50', 'bg-amber-500/10');
+            } else {
+                icon.className = 'fa-regular fa-star text-amber-500';
+                btn.classList.remove('border-amber-500/50', 'bg-amber-500/10');
+            }
+        }
+
+        function toggleFavorite(id, e) {
+            if (e) e.stopPropagation();
+            if (favorites.includes(id)) {
+                favorites = favorites.filter(item => item !== id);
+                showToast('Removed from Starred tools');
+            } else {
+                favorites.push(id);
+                showToast('Added to Starred tools');
+            }
+            localStorage.setItem('ot_favorites', JSON.stringify(favorites));
+            updateFavoritesUI();
+            renderGrid();
+            if (currentOpenToolId === id) updateModalFavButton(id);
+        }
+
+        function toggleCurrentToolFavorite() {
+            if (currentOpenToolId) toggleFavorite(currentOpenToolId);
+        }
+
+        function updateModalFavButton(id) {
+            const btn = document.getElementById('ws-fav-btn');
+            if (!btn) return;
+            const isFav = favorites.includes(id);
+            btn.innerHTML = isFav
+                ? '<i class="fa-solid fa-star text-amber-400"></i>'
+                : '<i class="fa-regular fa-star"></i>';
+        }
+
+        function recordRecentTool(id) {
+            recentTools = [id, ...recentTools.filter(item => item !== id)].slice(0, 5);
+            localStorage.setItem('ot_recent', JSON.stringify(recentTools));
+            renderRecentBar();
+        }
+
+        function renderRecentBar() {
+            const bar = document.getElementById('recent-bar');
+            const container = document.getElementById('recent-items');
+            if (recentTools.length === 0) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            container.innerHTML = recentTools.map(id => {
+                const t = TOOLS_DATA.find(item => item.id === id);
+                if (!t) return '';
+                return `
+                    <button onclick="openTool('${t.id}')" class="whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-xs font-medium flex items-center gap-1.5 transition-colors">
+                        <i class="${t.icon} text-[11px]"></i>
+                        <span>${t.title}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.cat-tab').forEach(tab => {
+                tab.className = 'cat-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40';
+            });
+            const activeTab = document.getElementById(`tab-${cat}`);
+            if (activeTab) {
+                activeTab.className = 'cat-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm';
+            }
+            renderGrid();
+        }
+
+        function toggleFavoritesFilter() {
+            showFavoritesOnly = !showFavoritesOnly;
+            updateFavoritesUI();
+            renderGrid();
+        }
+
+        function resetFilters() {
+            activeCategory = 'all';
+            searchQuery = '';
+            showFavoritesOnly = false;
+            document.getElementById('desktop-search').value = '';
+            document.getElementById('mobile-search').value = '';
+            updateFavoritesUI();
+            setCategory('all');
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('tools-grid');
+            const empty = document.getElementById('empty-state');
+            const q = searchQuery.trim().toLowerCase();
+
+            const filtered = TOOLS_DATA.filter(tool => {
+                const matchCat = activeCategory === 'all' || tool.category === activeCategory;
+                const matchFav = !showFavoritesOnly || favorites.includes(tool.id);
+                const matchSearch = !q ||
+                    tool.title.toLowerCase().includes(q) ||
+                    tool.desc.toLowerCase().includes(q) ||
+                    tool.catLabel.toLowerCase().includes(q);
+                return matchCat && matchFav && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = filtered.map(tool => {
+                const isFav = favorites.includes(tool.id);
+                return `
+                    <div onclick="openTool('${tool.id}')" class="group bg-white dark:bg-slate-900 oled-card border border-slate-200 dark:border-slate-800 rounded-2xl p-5 hover:border-indigo-500/50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between cursor-pointer">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3.5">
+                                <div class="w-11 h-11 rounded-xl ${tool.color} flex items-center justify-center text-lg">
+                                    <i class="${tool.icon}"></i>
+                                </div>
+                                <button onclick="toggleFavorite('${tool.id}', event)" title="Bookmark Tool"
+                                    class="p-1.5 rounded-lg text-slate-300 dark:text-slate-700 hover:text-amber-400 transition-colors">
+                                    <i class="${isFav ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star'}"></i>
+                                </button>
+                            </div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${tool.catLabel}</span>
+                            <h3 class="font-bold text-base text-slate-900 dark:text-white group-hover:text-indigo-500 transition-colors mt-0.5">${tool.title}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">${tool.desc}</p>
+                        </div>
+                        <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                            <span>Open Utility</span>
+                            <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* ==========================================================================
+           4. WORKSPACE MODAL ROUTING & CLEANUP
+           ========================================================================== */
+        let activeIntervals = [];
+        let wakeLockSentinel = null;
+
+        function registerInterval(id) {
+            activeIntervals.push(id);
+            return id;
+        }
+
+        function cleanupWorkspace() {
+            activeIntervals.forEach(id => clearInterval(id));
+            activeIntervals = [];
+            if (wakeLockSentinel) {
+                wakeLockSentinel.release().catch(() => {});
+                wakeLockSentinel = null;
+            }
+        }
+
+        function openTool(id) {
+            const tool = TOOLS_DATA.find(t => t.id === id);
+            if (!tool) return;
+
+            cleanupWorkspace();
+            currentOpenToolId = id;
+            recordRecentTool(id);
+
+            const wsIcon = document.getElementById('ws-icon');
+            wsIcon.className = `w-10 h-10 rounded-xl ${tool.color} flex items-center justify-center text-lg shrink-0`;
+            wsIcon.innerHTML = `<i class="${tool.icon}"></i>`;
+            document.getElementById('ws-title').innerText = tool.title;
+            document.getElementById('ws-desc').innerText = tool.desc;
+            updateModalFavButton(id);
+
+            const body = document.getElementById('ws-body');
+            body.innerHTML = renderWorkspaceTemplate(id);
+
+            document.getElementById('tool-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            initWorkspaceTool(id);
+        }
+
+        function closeToolModal() {
+            cleanupWorkspace();
+            currentOpenToolId = null;
+            document.getElementById('tool-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function openShortcutsModal() {
+            document.getElementById('shortcuts-modal').classList.remove('hidden');
+        }
+        function closeShortcutsModal() {
+            document.getElementById('shortcuts-modal').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           5. WORKSPACE HTML TEMPLATES FOR ALL 12 TOOLS
+           ========================================================================== */
+        function renderWorkspaceTemplate(id) {
+            switch (id) {
+                case 'pomodoro':
+                    return `
+                        <div class="flex flex-col items-center space-y-5">
+                            <!-- Task Input & Session Counter -->
+                            <div class="w-full flex flex-col sm:flex-row gap-3 items-center justify-between bg-slate-50 dark:bg-slate-950/60 oled-surface p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <input type="text" id="pomo-task" placeholder="What are you focusing on?" class="w-full sm:flex-1 bg-transparent text-sm focus:outline-none px-2">
+                                <div class="flex items-center gap-2 text-xs font-semibold shrink-0">
+                                    <span class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-500">Sessions: <strong id="pomo-sessions">0</strong></span>
+                                    <button onclick="triggerAlarmChime()" class="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 hover:text-indigo-500" title="Test Alarm Chime">
+                                        <i class="fa-solid fa-volume-high"></i> Test Sound
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Mode Buttons -->
+                            <div class="flex flex-wrap justify-center gap-2">
+                                <button onclick="pomoSetPreset(25, 'Focus Session', this)" class="pomo-preset px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">Focus (25m)</button>
+                                <button onclick="pomoSetPreset(5, 'Short Break', this)" class="pomo-preset px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Short Break (5m)</button>
+                                <button onclick="pomoSetPreset(15, 'Long Break', this)" class="pomo-preset px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Long Break (15m)</button>
+                                <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-xl">
+                                    <input type="number" id="pomo-custom-min" min="1" max="180" value="45" class="w-11 bg-transparent text-xs font-mono font-bold text-center focus:outline-none">
+                                    <button onclick="pomoApplyCustom()" class="text-[11px] font-bold text-indigo-500 hover:underline">Set min</button>
+                                </div>
+                            </div>
+
+                            <!-- Circular Progress SVG -->
+                            <div class="relative w-56 h-56 flex items-center justify-center">
+                                <svg class="w-full h-full" viewBox="0 0 100 100">
+                                    <circle class="text-slate-200 dark:text-slate-800" stroke-width="5.5" stroke="currentColor" fill="transparent" r="43" cx="50" cy="50"/>
+                                    <circle id="pomo-ring" class="progress-ring__circle text-indigo-600" stroke-width="5.5" stroke-dasharray="270.17" stroke-dashoffset="0" stroke-linecap="round" stroke="currentColor" fill="transparent" r="43" cx="50" cy="50"/>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span id="pomo-time" class="text-4xl font-extrabold font-mono tracking-tight">25:00</span>
+                                    <span id="pomo-label" class="text-xs font-medium text-slate-400 mt-1">Focus Session</span>
+                                </div>
+                            </div>
+
+                            <!-- Controls -->
+                            <div class="flex items-center gap-3">
+                                <button id="pomo-toggle-btn" onclick="pomoToggle()" class="px-7 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 flex items-center gap-2 transition-all">
+                                    <i class="fa-solid fa-play"></i><span>Start</span>
+                                </button>
+                                <button onclick="pomoReset()" class="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm transition-all" title="Reset">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </button>
+                            </div>
+
+                            <!-- Screen Wake Lock -->
+                            <label class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
+                                <input type="checkbox" id="pomo-wakelock-cb" onchange="handleWakeLockToggle(this.checked)" class="rounded accent-indigo-600">
+                                <span>Prevent screen from sleeping (Wake Lock API)</span>
+                            </label>
+                        </div>
+                    `;
+
+                case 'stopwatch':
+                    return `
+                        <div class="flex flex-col items-center space-y-5">
+                            <div id="sw-clock" class="font-mono text-5xl sm:text-6xl font-extrabold tracking-tight py-3">
+                                00:00<span class="text-2xl sm:text-3xl text-indigo-500">.00</span>
+                            </div>
+
+                            <div class="flex flex-wrap justify-center gap-3">
+                                <button id="sw-btn-toggle" onclick="swToggle()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-play"></i><span>Start</span>
+                                </button>
+                                <button id="sw-btn-lap" onclick="swLap()" disabled class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 font-semibold text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-flag"></i><span>Lap</span>
+                                </button>
+                                <button onclick="swReset()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </button>
+                            </div>
+
+                            <div class="w-full border-t border-slate-200 dark:border-slate-800 pt-4">
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Recorded Laps</span>
+                                    <div class="flex gap-2">
+                                        <button onclick="swCopyMarkdown()" class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-500 text-xs font-semibold hover:bg-indigo-500/20">
+                                            <i class="fa-solid fa-copy mr-1"></i>Copy Summary
+                                        </button>
+                                        <button onclick="swDownloadCSV()" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 text-xs font-semibold hover:bg-emerald-500/20">
+                                            <i class="fa-solid fa-file-csv mr-1"></i>CSV
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="sw-lap-list" class="max-h-48 overflow-y-auto space-y-1.5 font-mono text-xs">
+                                    <p class="text-center text-slate-400 py-6">Start timer and click Lap to record splits.</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                case 'multitimer':
+                    return `
+                        <div class="space-y-4">
+                            <!-- Add Timer Form -->
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 dark:bg-slate-950/60 oled-surface p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <input type="text" id="mt-name" placeholder="Timer label (e.g. Pasta, Tea, Laundry)" class="sm:col-span-5 px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <div class="sm:col-span-4 flex items-center gap-1.5">
+                                    <input type="number" id="mt-min" min="0" max="999" value="5" class="w-full px-2.5 py-2 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg" placeholder="Min">
+                                    <span class="text-xs font-bold text-slate-400">m</span>
+                                    <input type="number" id="mt-sec" min="0" max="59" value="0" class="w-full px-2.5 py-2 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg" placeholder="Sec">
+                                    <span class="text-xs font-bold text-slate-400">s</span>
+                                </div>
+                                <button onclick="mtAddTimer()" class="sm:col-span-3 py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all">
+                                    <i class="fa-solid fa-plus mr-1"></i>Add Timer
+                                </button>
+                            </div>
+
+                            <!-- Grid of Running Timers -->
+                            <div id="mt-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                        </div>
+                    `;
+
+                case 'textanalyzer':
+                    return `
+                        <div class="space-y-4">
+                            <textarea id="ta-input" oninput="taUpdate()" rows="6" placeholder="Paste or type your content here to inspect live metrics and transform text..."
+                                class="w-full p-3.5 text-sm bg-slate-50 dark:bg-slate-950 oled-surface border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+
+                            <!-- Quick Transformations -->
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="taTransform('upper')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-xs font-semibold">UPPERCASE</button>
+                                <button onclick="taTransform('lower')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-xs font-semibold">lowercase</button>
+                                <button onclick="taTransform('title')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-xs font-semibold">Title Case</button>
+                                <button onclick="taTransform('camel')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-xs font-semibold">camelCase</button>
+                                <button onclick="taTransform('snake')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-xs font-semibold">snake_case</button>
+                                <button onclick="taTransform('spaces')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-xs font-semibold">Trim Spaces</button>
+                                <button onclick="taTransform('reverse')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-xs font-semibold">Reverse</button>
+                            </div>
+
+                            <!-- Stats Grid -->
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800">
+                                    <div class="text-[11px] text-slate-400">Words</div>
+                                    <div id="ta-words" class="text-xl font-extrabold text-indigo-500 font-mono">0</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800">
+                                    <div class="text-[11px] text-slate-400">Characters</div>
+                                    <div id="ta-chars" class="text-xl font-extrabold text-emerald-500 font-mono">0</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800">
+                                    <div class="text-[11px] text-slate-400">No Spaces</div>
+                                    <div id="ta-nospace" class="text-xl font-extrabold text-purple-500 font-mono">0</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800">
+                                    <div class="text-[11px] text-slate-400">Sentences / Paras</div>
+                                    <div class="text-xl font-extrabold text-amber-500 font-mono"><span id="ta-sent">0</span> / <span id="ta-para">0</span></div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800">
+                                    <div class="text-[11px] text-slate-400">Reading Time (~200 wpm)</div>
+                                    <div id="ta-read" class="text-base font-bold font-mono mt-1">0s</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800">
+                                    <div class="text-[11px] text-slate-400">Speaking Time (~130 wpm)</div>
+                                    <div id="ta-speak" class="text-base font-bold font-mono mt-1">0s</div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end gap-2">
+                                <button onclick="document.getElementById('ta-input').value=''; taUpdate();" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Clear</button>
+                                <button onclick="copyText(document.getElementById('ta-input').value, 'Text copied!')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                                    <i class="fa-solid fa-copy mr-1.5"></i>Copy Text
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                case 'qrcode':
+                    return `
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                            <div class="md:col-span-7 space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">URL or Text Content</label>
+                                    <input type="text" id="qr-text" value="https://github.com" oninput="qrRender()"
+                                        class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 oled-surface border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Foreground</label>
+                                        <input type="color" id="qr-fg" value="#0f172a" onchange="qrRender()" class="w-full h-9 rounded-lg cursor-pointer bg-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Background</label>
+                                        <input type="color" id="qr-bg" value="#ffffff" onchange="qrRender()" class="w-full h-9 rounded-lg cursor-pointer bg-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Size (px)</label>
+                                        <select id="qr-size" onchange="qrRender()" class="w-full h-9 px-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg">
+                                            <option value="140">140 x 140</option>
+                                            <option value="180" selected>180 x 180</option>
+                                            <option value="240">240 x 240</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <button onclick="qrDownload()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-download"></i>Download PNG
+                                    </button>
+                                    <button onclick="copyText(document.getElementById('qr-text').value, 'Target link copied!')" class="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">
+                                        <i class="fa-solid fa-link mr-1"></i>Copy Link
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="md:col-span-5 flex flex-col items-center justify-center p-5 rounded-2xl bg-slate-100 dark:bg-slate-950 oled-surface border border-slate-200 dark:border-slate-800">
+                                <div id="qr-canvas-wrap" class="p-3 bg-white rounded-xl shadow-sm"></div>
+                            </div>
+                        </div>
+                    `;
+
+                case 'password':
+                    return `
+                        <div class="space-y-4">
+                            <!-- Mode Switch -->
+                            <div class="flex gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 w-fit text-xs font-bold">
+                                <button id="pwd-mode-chars" onclick="pwdSetMode('chars')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm">Random Characters</button>
+                                <button id="pwd-mode-phrase" onclick="pwdSetMode('phrase')" class="px-3 py-1.5 rounded-lg text-slate-500">Memorable Passphrase</button>
+                            </div>
+
+                            <!-- Primary Output -->
+                            <div class="relative">
+                                <input type="text" id="pwd-main-out" readonly class="w-full pl-4 pr-12 py-3 font-mono text-base sm:text-lg font-bold bg-slate-50 dark:bg-slate-950 oled-surface border border-slate-200 dark:border-slate-800 rounded-xl text-indigo-600 dark:text-indigo-400">
+                                <button onclick="copyText(document.getElementById('pwd-main-out').value, 'Password copied!')" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-indigo-500">
+                                    <i class="fa-solid fa-copy"></i>
+                                </button>
+                            </div>
+
+                            <!-- Entropy Meter -->
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span class="text-slate-400">Security Entropy</span>
+                                    <span id="pwd-entropy-text" class="text-emerald-500">~95 bits (Very Strong)</span>
+                                </div>
+                                <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                    <div id="pwd-entropy-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 90%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Character Controls -->
+                            <div id="pwd-char-controls" class="space-y-3">
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span>Length</span>
+                                        <span id="pwd-len-display" class="font-mono text-indigo-500">18</span>
+                                    </div>
+                                    <input type="range" id="pwd-len-slider" min="8" max="64" value="18" oninput="pwdGenerate()" class="w-full accent-indigo-600">
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                                    <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
+                                        <input type="checkbox" id="pwd-opt-up" checked onchange="pwdGenerate()" class="accent-indigo-600"> A-Z
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
+                                        <input type="checkbox" id="pwd-opt-low" checked onchange="pwdGenerate()" class="accent-indigo-600"> a-z
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
+                                        <input type="checkbox" id="pwd-opt-num" checked onchange="pwdGenerate()" class="accent-indigo-600"> 0-9
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
+                                        <input type="checkbox" id="pwd-opt-sym" checked onchange="pwdGenerate()" class="accent-indigo-600"> !@#$%
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Passphrase Controls -->
+                            <div id="pwd-phrase-controls" class="hidden space-y-3">
+                                <div class="flex items-center gap-4 text-xs">
+                                    <label class="font-bold">Word Count:
+                                        <select id="pwd-word-count" onchange="pwdGenerate()" class="ml-1 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">
+                                            <option value="3">3 words</option>
+                                            <option value="4" selected>4 words</option>
+                                            <option value="5">5 words</option>
+                                            <option value="6">6 words</option>
+                                        </select>
+                                    </label>
+                                    <label class="font-bold">Separator:
+                                        <select id="pwd-word-sep" onchange="pwdGenerate()" class="ml-1 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">
+                                            <option value="-">Hyphen (-)</option>
+                                            <option value=".">Dot (.)</option>
+                                            <option value="_">Underscore (_)</option>
+                                        </select>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button onclick="pwdGenerate()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                                    <i class="fa-solid fa-rotate mr-1.5"></i>Generate New
+                                </button>
+                                <button onclick="pwdGenerateBulk()" class="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">
+                                    Bulk 5x
+                                </button>
+                            </div>
+
+                            <div id="pwd-bulk-box" class="hidden space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800 font-mono text-xs"></div>
+                        </div>
+                    `;
+
+                case 'uuidpicker':
+                    return `
+                        <div class="space-y-6">
+                            <!-- Section A: UUID v4 -->
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-500">UUID v4 Generator</span>
+                                    <div class="flex gap-1.5">
+                                        <button onclick="uuidGen(1)" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">Single</button>
+                                        <button onclick="uuidGen(5)" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Bulk (5)</button>
+                                        <button onclick="copyText(document.getElementById('uuid-out').value, 'UUID(s) copied!')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 text-xs font-semibold">Copy</button>
+                                    </div>
+                                </div>
+                                <textarea id="uuid-out" rows="2" readonly class="w-full p-2.5 font-mono text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none"></textarea>
+                            </div>
+
+                            <!-- Section B: Random Number & Name Picker -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Number Generator -->
+                                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 space-y-3">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-purple-500">Random Number</span>
+                                    <div class="grid grid-cols-2 gap-2 text-xs">
+                                        <div>
+                                            <label class="text-slate-400">Min</label>
+                                            <input type="number" id="rnd-min" value="1" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono">
+                                        </div>
+                                        <div>
+                                            <label class="text-slate-400">Max</label>
+                                            <input type="number" id="rnd-max" value="100" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono">
+                                        </div>
+                                    </div>
+                                    <label class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
+                                        <input type="checkbox" id="rnd-nodup" class="accent-purple-600"> Avoid duplicates until reset
+                                    </label>
+                                    <div class="flex items-center justify-between pt-1">
+                                        <button onclick="rndDrawNumber()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">Draw Number</button>
+                                        <button onclick="rndResetHistory()" class="text-[11px] text-slate-400 hover:underline">Reset pool</button>
+                                    </div>
+                                    <div id="rnd-num-res" class="text-center py-2 text-2xl font-extrabold font-mono text-purple-500">—</div>
+                                </div>
+
+                                <!-- Name / List Picker -->
+                                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 space-y-2.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-pink-500">Random Name Picker</span>
+                                    <textarea id="rnd-names" rows="3" placeholder="Enter one name per line..." class="w-full p-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">Alice&#10;Bob&#10;Charlie&#10;Diana</textarea>
+                                    <div class="flex items-center justify-between">
+                                        <button onclick="rndPickWinner()" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold">Pick Winner</button>
+                                        <span id="rnd-winner-out" class="text-sm font-extrabold text-pink-500 truncate max-w-[140px]">—</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                case 'healthcalc':
+                    return `
+                        <div class="space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                                    <button id="hc-unit-metric" onclick="hcSetUnit('metric')" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400">Metric (kg/cm)</button>
+                                    <button id="hc-unit-imp" onclick="hcSetUnit('imperial')" class="px-3 py-1 rounded-lg text-slate-500">Imperial (lb/in)</button>
+                                </div>
+                                <div class="flex gap-2 text-xs font-semibold">
+                                    <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="hc-sex" value="male" checked onchange="hcCompute()" class="accent-indigo-600"> Male</label>
+                                    <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="hc-sex" value="female" onchange="hcCompute()" class="accent-indigo-600"> Female</label>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-3 text-xs">
+                                <div>
+                                    <label class="font-bold text-slate-500">Age (yrs)</label>
+                                    <input type="number" id="hc-age" value="28" min="10" max="120" oninput="hcCompute()" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono">
+                                </div>
+                                <div>
+                                    <label id="hc-h-lbl" class="font-bold text-slate-500">Height (cm)</label>
+                                    <input type="number" id="hc-height" value="175" oninput="hcCompute()" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono">
+                                </div>
+                                <div>
+                                    <label id="hc-w-lbl" class="font-bold text-slate-500">Weight (kg)</label>
+                                    <input type="number" id="hc-weight" value="70" oninput="hcCompute()" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Activity Level</label>
+                                <select id="hc-activity" onchange="hcCompute()" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <option value="1.2">Sedentary (little or no exercise)</option>
+                                    <option value="1.375">Lightly Active (1–3 days/week)</option>
+                                    <option value="1.55" selected>Moderately Active (3–5 days/week)</option>
+                                    <option value="1.725">Very Active (6–7 days/week)</option>
+                                    <option value="1.9">Extra Active (physical job / 2x training)</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 text-center">
+                                    <div class="text-[11px] text-slate-400">BMI Score</div>
+                                    <div id="hc-bmi" class="text-2xl font-extrabold font-mono text-indigo-500 mt-0.5">22.9</div>
+                                    <div id="hc-bmi-cat" class="text-[11px] font-bold text-emerald-500 mt-0.5">Normal Weight</div>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 text-center">
+                                    <div class="text-[11px] text-slate-400">Basal Metabolic (BMR)</div>
+                                    <div id="hc-bmr" class="text-2xl font-extrabold font-mono text-purple-500 mt-0.5">1,674</div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5">kcal / day</div>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 text-center">
+                                    <div class="text-[11px] text-slate-400">Maintenance (TDEE)</div>
+                                    <div id="hc-tdee" class="text-2xl font-extrabold font-mono text-emerald-500 mt-0.5">2,594</div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5">kcal / day</div>
+                                </div>
+                            </div>
+
+                            <button onclick="hcCopySummary()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                                <i class="fa-solid fa-copy mr-1.5"></i>Copy Health Summary
+                            </button>
+                        </div>
+                    `;
+
+                case 'percentcalc':
+                    return `
+                        <div class="space-y-5 text-xs">
+                            <!-- Basic Percentage -->
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 space-y-3">
+                                <div class="font-bold text-amber-500 uppercase tracking-wider">Quick Percentage Solver</div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span>What is</span>
+                                    <input type="number" id="pc-p1" value="20" oninput="pcSolve()" class="w-20 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono font-bold">
+                                    <span>% of</span>
+                                    <input type="number" id="pc-v1" value="250" oninput="pcSolve()" class="w-24 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono font-bold">
+                                    <span>=</span>
+                                    <button onclick="copyText(document.getElementById('pc-r1').innerText)" id="pc-r1" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-mono font-bold">50</button>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input type="number" id="pc-v2a" value="45" oninput="pcSolve()" class="w-20 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono font-bold">
+                                    <span>is what % of</span>
+                                    <input type="number" id="pc-v2b" value="180" oninput="pcSolve()" class="w-24 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono font-bold">
+                                    <span>=</span>
+                                    <button onclick="copyText(document.getElementById('pc-r2').innerText)" id="pc-r2" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-mono font-bold">25%</button>
+                                </div>
+                            </div>
+
+                            <!-- Discount & Bill Split Grid -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 space-y-2.5">
+                                    <div class="font-bold text-emerald-500 uppercase tracking-wider">Sale Discount</div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="text-slate-400">Original Price</label>
+                                            <input type="number" id="pc-price" value="120" oninput="pcSolve()" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono">
+                                        </div>
+                                        <div>
+                                            <label class="text-slate-400">Discount (%)</label>
+                                            <input type="number" id="pc-disc" value="30" oninput="pcSolve()" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono">
+                                        </div>
+                                    </div>
+                                    <div class="pt-1 flex justify-between items-center">
+                                        <span class="text-slate-400">You Save: <strong id="pc-saved" class="text-emerald-500 font-mono">$36.00</strong></span>
+                                        <span class="text-sm font-extrabold font-mono">Final: <span id="pc-final" class="text-indigo-500">$84.00</span></span>
+                                    </div>
+                                </div>
+
+                                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 space-y-2.5">
+                                    <div class="font-bold text-purple-500 uppercase tracking-wider">Bill & Tip Split</div>
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <div>
+                                            <label class="text-slate-400">Bill</label>
+                                            <input type="number" id="pc-bill" value="90" oninput="pcSolve()" class="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono">
+                                        </div>
+                                        <div>
+                                            <label class="text-slate-400">Tip %</label>
+                                            <input type="number" id="pc-tip" value="15" oninput="pcSolve()" class="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono">
+                                        </div>
+                                        <div>
+                                            <label class="text-slate-400">People</label>
+                                            <input type="number" id="pc-ppl" value="3" min="1" oninput="pcSolve()" class="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono">
+                                        </div>
+                                    </div>
+                                    <div class="pt-1 flex justify-between items-center">
+                                        <span class="text-slate-400">Total: <strong id="pc-bill-tot" class="font-mono">$103.50</strong></span>
+                                        <span class="text-sm font-extrabold font-mono">Each: <span id="pc-each" class="text-purple-500">$34.50</span></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                case 'unitconv':
+                    return `
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Measurement Category</label>
+                                <select id="uc-cat" onchange="ucPopulateUnits()" class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <option value="data">Digital Storage (KB, MB, GB, TB, KiB, MiB, GiB)</option>
+                                    <option value="length">Length & Distance (m, km, cm, mm, mi, ft, in)</option>
+                                    <option value="weight">Weight & Mass (kg, g, mg, lb, oz)</option>
+                                    <option value="temp">Temperature (Celsius, Fahrenheit, Kelvin)</option>
+                                    <option value="time">Time (Seconds, Minutes, Hours, Days, Weeks)</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-11 gap-3 items-center">
+                                <div class="sm:col-span-5 space-y-1.5">
+                                    <input type="number" id="uc-val-from" value="1" oninput="ucConvert('from')" class="w-full px-3.5 py-2.5 text-base font-mono font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <select id="uc-unit-from" onchange="ucConvert('from')" class="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"></select>
+                                </div>
+
+                                <div class="sm:col-span-1 flex justify-center">
+                                    <button onclick="ucSwap()" class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20 flex items-center justify-center" title="Swap Units">
+                                        <i class="fa-solid fa-right-left"></i>
+                                    </button>
+                                </div>
+
+                                <div class="sm:col-span-5 space-y-1.5">
+                                    <input type="number" id="uc-val-to" oninput="ucConvert('to')" class="w-full px-3.5 py-2.5 text-base font-mono font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-indigo-500">
+                                    <select id="uc-unit-to" onchange="ucConvert('from')" class="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"></select>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end">
+                                <button onclick="copyText(document.getElementById('uc-val-to').value, 'Converted value copied!')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                                    <i class="fa-solid fa-copy mr-1.5"></i>Copy Result
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                case 'jsonfmt':
+                    return `
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button onclick="jfFormat(2)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Pretty (2 Spaces)</button>
+                                    <button onclick="jfFormat(4)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">Pretty (4 Spaces)</button>
+                                    <button onclick="jfMinify()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">Minify</button>
+                                    <button onclick="jfSample()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">Sample JSON</button>
+                                </div>
+                                <button onclick="copyText(document.getElementById('jf-area').value, 'JSON copied!')" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 text-xs font-bold">
+                                    <i class="fa-solid fa-copy mr-1"></i>Copy
+                                </button>
+                            </div>
+
+                            <div id="jf-status" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                Paste JSON below and click Pretty or Minify to validate.
+                            </div>
+
+                            <textarea id="jf-area" rows="10" spellcheck="false" placeholder='{"name": "OpenTools", "features": 12, "clientSide": true}'
+                                class="w-full p-3.5 font-mono text-xs bg-slate-50 dark:bg-slate-950 oled-surface border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                        </div>
+                    `;
+
+                case 'devcodec':
+                    return `
+                        <div class="space-y-5">
+                            <!-- Base64 & URL Encoder/Decoder -->
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-sky-500">Base64 & URL Codec</span>
+                                    <div class="flex flex-wrap gap-1.5 text-xs">
+                                        <button onclick="dcCodec('b64enc')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold">Base64 Encode</button>
+                                        <button onclick="dcCodec('b64dec')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-semibold">Base64 Decode</button>
+                                        <button onclick="dcCodec('urlenc')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-semibold">URL Encode</button>
+                                        <button onclick="dcCodec('urldec')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-semibold">URL Decode</button>
+                                    </div>
+                                </div>
+                                <textarea id="dc-text" rows="3" placeholder="Enter string to encode or decode..." class="w-full p-2.5 font-mono text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none"></textarea>
+                                <div class="flex justify-end">
+                                    <button onclick="copyText(document.getElementById('dc-text').value, 'Result copied!')" class="text-xs font-bold text-indigo-500 hover:underline">
+                                        <i class="fa-solid fa-copy mr-1"></i>Copy Output
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Live HEX / RGB / HSL Color Converter -->
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200 dark:border-slate-800 space-y-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-orange-500">Color Converter (HEX ↔ RGB ↔ HSL)</span>
+                                <div class="flex flex-col sm:flex-row items-center gap-4">
+                                    <input type="color" id="dc-picker" value="#6366f1" oninput="dcFromHex(this.value)" class="w-16 h-16 rounded-xl cursor-pointer border-0 bg-transparent shrink-0">
+                                    <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full text-xs">
+                                        <div>
+                                            <label class="text-slate-400 font-bold">HEX</label>
+                                            <div class="flex mt-1">
+                                                <input type="text" id="dc-hex" value="#6366f1" oninput="dcFromHex(this.value)" class="w-full px-2.5 py-1.5 font-mono rounded-l-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                                                <button onclick="copyText(document.getElementById('dc-hex').value)" class="px-2.5 bg-slate-200 dark:bg-slate-800 rounded-r-lg"><i class="fa-solid fa-copy"></i></button>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="text-slate-400 font-bold">RGB</label>
+                                            <div class="flex mt-1">
+                                                <input type="text" id="dc-rgb" readonly value="rgb(99, 102, 241)" class="w-full px-2.5 py-1.5 font-mono rounded-l-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                                                <button onclick="copyText(document.getElementById('dc-rgb').value)" class="px-2.5 bg-slate-200 dark:bg-slate-800 rounded-r-lg"><i class="fa-solid fa-copy"></i></button>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="text-slate-400 font-bold">HSL</label>
+                                            <div class="flex mt-1">
+                                                <input type="text" id="dc-hsl" readonly value="hsl(239, 84%, 67%)" class="w-full px-2.5 py-1.5 font-mono rounded-l-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                                                <button onclick="copyText(document.getElementById('dc-hsl').value)" class="px-2.5 bg-slate-200 dark:bg-slate-800 rounded-r-lg"><i class="fa-solid fa-copy"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+            }
+        }
+
+        function initWorkspaceTool(id) {
+            if (id === 'pomodoro') pomoInit();
+            if (id === 'stopwatch') swReset();
+            if (id === 'multitimer') mtInit();
+            if (id === 'textanalyzer') taUpdate();
+            if (id === 'qrcode') qrRender();
+            if (id === 'password') pwdGenerate();
+            if (id === 'uuidpicker') uuidGen(1);
+            if (id === 'healthcalc') hcCompute();
+            if (id === 'percentcalc') pcSolve();
+            if (id === 'unitconv') ucPopulateUnits();
+            if (id === 'devcodec') dcFromHex('#6366f1');
+        }
+
+        /* ==========================================================================
+           6. INDIVIDUAL TOOL LOGIC IMPLEMENTATIONS
+           ========================================================================== */
+
+        // --- TOOL 1: POMODORO ---
+        let pomoState = { total: 1500, remaining: 1500, running: false, sessions: 0, timerId: null };
+
+        function pomoInit() {
+            pomoState = { total: 1500, remaining: 1500, running: false, sessions: pomoState.sessions || 0, timerId: null };
+            document.getElementById('pomo-sessions').innerText = pomoState.sessions;
+            pomoRender();
+        }
+
+        function pomoSetPreset(mins, label, btnEl) {
+            if (pomoState.running) pomoToggle();
+            pomoState.total = mins * 60;
+            pomoState.remaining = mins * 60;
+            document.getElementById('pomo-label').innerText = label;
+            document.querySelectorAll('.pomo-preset').forEach(b => {
+                b.className = 'pomo-preset px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800';
+            });
+            if (btnEl) btnEl.className = 'pomo-preset px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+            pomoRender();
+        }
+
+        function pomoApplyCustom() {
+            const mins = Math.max(1, Math.min(180, parseInt(document.getElementById('pomo-custom-min').value) || 25));
+            pomoSetPreset(mins, `Custom (${mins}m)`, null);
+        }
+
+        function pomoToggle() {
+            const btn = document.getElementById('pomo-toggle-btn');
+            if (pomoState.running) {
+                clearInterval(pomoState.timerId);
+                pomoState.running = false;
+                btn.innerHTML = '<i class="fa-solid fa-play"></i><span>Resume</span>';
+            } else {
+                pomoState.running = true;
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i><span>Pause</span>';
+                pomoState.timerId = registerInterval(setInterval(() => {
+                    pomoState.remaining--;
+                    if (pomoState.remaining <= 0) {
+                        clearInterval(pomoState.timerId);
+                        pomoState.running = false;
+                        pomoState.remaining = 0;
+                        pomoState.sessions++;
+                        document.getElementById('pomo-sessions').innerText = pomoState.sessions;
+                        btn.innerHTML = '<i class="fa-solid fa-play"></i><span>Start</span>';
+                        triggerAlarmChime();
+                        showToast('Pomodoro session complete!');
+                    }
+                    pomoRender();
+                }, 1000));
+            }
+        }
+
+        function pomoReset() {
+            if (pomoState.timerId) clearInterval(pomoState.timerId);
+            pomoState.running = false;
+            pomoState.remaining = pomoState.total;
+            const btn = document.getElementById('pomo-toggle-btn');
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i><span>Start</span>';
+            pomoRender();
+        }
+
+        function pomoRender() {
+            const m = String(Math.floor(pomoState.remaining / 60)).padStart(2, '0');
+            const s = String(pomoState.remaining % 60).padStart(2, '0');
+            const timeEl = document.getElementById('pomo-time');
+            const ringEl = document.getElementById('pomo-ring');
+            if (timeEl) timeEl.innerText = `${m}:${s}`;
+            if (ringEl) {
+                const circumference = 270.17;
+                const progress = pomoState.total > 0 ? pomoState.remaining / pomoState.total : 0;
+                ringEl.style.strokeDashoffset = circumference * (1 - progress);
+            }
+        }
+
+        async function handleWakeLockToggle(enabled) {
+            if (!('wakeLock' in navigator)) {
+                showToast('Wake Lock API not supported in this browser', 'error');
+                document.getElementById('pomo-wakelock-cb').checked = false;
+                return;
+            }
+            if (enabled) {
+                try {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    showToast('Screen Wake Lock enabled');
+                } catch (e) {
+                    showToast('Could not activate Wake Lock', 'error');
+                }
+            } else if (wakeLockSentinel) {
+                await wakeLockSentinel.release();
+                wakeLockSentinel = null;
+                showToast('Screen Wake Lock released');
+            }
+        }
+
+        // --- TOOL 2: STOPWATCH ---
+        let swState = { running: false, start: 0, elapsed: 0, laps: [], timerId: null };
+
+        function swFormatMs(ms) {
+            const centi = Math.floor((ms % 1000) / 10);
+            const sec = Math.floor((ms / 1000) % 60);
+            const min = Math.floor(ms / 60000);
+            return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(centi).padStart(2, '0')}`;
+        }
+
+        function swToggle() {
+            const btn = document.getElementById('sw-btn-toggle');
+            const lapBtn = document.getElementById('sw-btn-lap');
+            if (swState.running) {
+                clearInterval(swState.timerId);
+                swState.running = false;
+                btn.innerHTML = '<i class="fa-solid fa-play"></i><span>Resume</span>';
+                lapBtn.disabled = true;
+                lapBtn.className = 'px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 font-semibold text-sm flex items-center gap-2';
+            } else {
+                swState.start = Date.now() - swState.elapsed;
+                swState.running = true;
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i><span>Pause</span>';
+                lapBtn.disabled = false;
+                lapBtn.className = 'px-5 py-2.5 rounded-xl bg-indigo-500/15 text-indigo-500 hover:bg-indigo-500/25 font-semibold text-sm flex items-center gap-2';
+                swState.timerId = registerInterval(setInterval(() => {
+                    swState.elapsed = Date.now() - swState.start;
+                    const clock = document.getElementById('sw-clock');
+                    if (clock) {
+                        const formatted = swFormatMs(swState.elapsed);
+                        const [main, dec] = formatted.split('.');
+                        clock.innerHTML = `${main}<span class="text-2xl sm:text-3xl text-indigo-500">.${dec}</span>`;
+                    }
+                }, 16));
+            }
+        }
+
+        function swLap() {
+            if (!swState.running) return;
+            const prevTotal = swState.laps.length > 0 ? swState.laps[0].total : 0;
+            const split = swState.elapsed - prevTotal;
+            swState.laps.unshift({ num: swState.laps.length + 1, split, total: swState.elapsed });
+            swRenderLaps();
+        }
+
+        function swReset() {
+            if (swState.timerId) clearInterval(swState.timerId);
+            swState = { running: false, start: 0, elapsed: 0, laps: [], timerId: null };
+            const clock = document.getElementById('sw-clock');
+            if (clock) clock.innerHTML = `00:00<span class="text-2xl sm:text-3xl text-indigo-500">.00</span>`;
+            const btn = document.getElementById('sw-btn-toggle');
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i><span>Start</span>';
+            const lapBtn = document.getElementById('sw-btn-lap');
+            if (lapBtn) {
+                lapBtn.disabled = true;
+                lapBtn.className = 'px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 font-semibold text-sm flex items-center gap-2';
+            }
+            swRenderLaps();
+        }
+
+        function swRenderLaps() {
+            const list = document.getElementById('sw-lap-list');
+            if (!list) return;
+            if (swState.laps.length === 0) {
+                list.innerHTML = '<p class="text-center text-slate-400 py-6">Start timer and click Lap to record splits.</p>';
+                return;
+            }
+            const splits = swState.laps.map(l => l.split);
+            const minSplit = Math.min(...splits);
+            const maxSplit = Math.max(...splits);
+
+            list.innerHTML = swState.laps.map(l => {
+                let badge = '';
+                if (swState.laps.length > 1 && l.split === minSplit) badge = '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[10px]">Fastest</span>';
+                if (swState.laps.length > 1 && l.split === maxSplit) badge = '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 text-[10px]">Slowest</span>';
+                return `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 oled-surface border border-slate-200/70 dark:border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <span class="text-slate-400">Lap ${l.num}</span>
+                            ${badge}
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="text-slate-500">+${swFormatMs(l.split)}</span>
+                            <span class="font-bold">${swFormatMs(l.total)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function swCopyMarkdown() {
+            if (swState.laps.length === 0) return showToast('No laps recorded yet', 'error');
+            const lines = ['| Lap | Split | Total |', '|---|---|---|'];
+            [...swState.laps].reverse().forEach(l => {
+                lines.push(`| #${l.num} | ${swFormatMs(l.split)} | ${swFormatMs(l.total)} |`);
+            });
+            copyText(lines.join('\n'), 'Markdown lap table copied!');
+        }
+
+        function swDownloadCSV() {
+            if (swState.laps.length === 0) return showToast('No laps recorded yet', 'error');
+            const rows = ['Lap,Split,Total'];
+            [...swState.laps].reverse().forEach(l => {
+                rows.push(`${l.num},${swFormatMs(l.split)},${swFormatMs(l.total)}`);
+            });
+            const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'opentools-laps.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV exported!');
+        }
+
+        // --- TOOL 3: MULTI-TIMER GRID ---
+        let multiTimers = [
+            { id: 1, name: 'Coffee Brew', total: 240, rem: 240, running: false, color: 'border-indigo-500' },
+            { id: 2, name: 'Stretch Break', total: 600, rem: 600, running: false, color: 'border-emerald-500' }
+        ];
+        const MT_COLORS = ['border-indigo-500', 'border-emerald-500', 'border-amber-500', 'border-pink-500', 'border-sky-500'];
+
+        function mtInit() {
+            mtRender();
+            registerInterval(setInterval(() => {
+                let changed = false;
+                multiTimers.forEach(t => {
+                    if (t.running && t.rem > 0) {
+                        t.rem--;
+                        changed = true;
+                        if (t.rem === 0) {
+                            t.running = false;
+                            triggerAlarmChime();
+                            showToast(`Timer finished: ${t.name}`);
+                        }
+                    }
+                });
+                if (changed) mtRender();
+            }, 1000));
+        }
+
+        function mtAddTimer() {
+            const nameInput = document.getElementById('mt-name');
+            const min = Math.max(0, parseInt(document.getElementById('mt-min').value) || 0);
+            const sec = Math.max(0, Math.min(59, parseInt(document.getElementById('mt-sec').value) || 0));
+            const total = min * 60 + sec;
+            if (total <= 0) return showToast('Enter a duration greater than 0s', 'error');
+            const label = nameInput.value.trim() || `Timer #${multiTimers.length + 1}`;
+            const color = MT_COLORS[multiTimers.length % MT_COLORS.length];
+            multiTimers.push({ id: Date.now(), name: label, total, rem: total, running: false, color });
+            nameInput.value = '';
+            mtRender();
+        }
+
+        function mtToggle(id) {
+            const t = multiTimers.find(item => item.id === id);
+            if (!t) return;
+            if (t.rem === 0) t.rem = t.total;
+            t.running = !t.running;
+            mtRender();
+        }
+
+        function mtReset(id) {
+            const t = multiTimers.find(item => item.id === id);
+            if (!t) return;
+            t.running = false;
+            t.rem = t.total;
+            mtRender();
+        }
+
+        function mtDelete(id) {
+            multiTimers = multiTimers.filter(item => item.id !== id);
+            mtRender();
+        }
+
+        function mtRender() {
+            const grid = document.getElementById('mt-grid');
+            if (!grid) return;
+            if (multiTimers.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-8">No timers active. Add one above!</p>';
+                return;
+            }
+            grid.innerHTML = multiTimers.map(t => {
+                const m = String(Math.floor(t.rem / 60)).padStart(2, '0');
+                const s = String(t.rem % 60).padStart(2, '0');
+                const finished = t.rem === 0;
+                return `
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 oled-surface border-l-4 ${t.color} border-y border-r border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-bold text-slate-600 dark:text-slate-300">${t.name}</div>
+                            <div class="text-2xl font-extrabold font-mono mt-0.5 ${finished ? 'text-rose-500 animate-pulse' : ''}">${m}:${s}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="mtToggle(${t.id})" class="w-8 h-8 rounded-lg ${t.running ? 'bg-amber-500/15 text-amber-500' : 'bg-indigo-600 text-white'} flex items-center justify-center text-xs">
+                                <i class="fa-solid ${t.running ? 'fa-pause' : 'fa-play'}"></i>
+                            </button>
+                            <button onclick="mtReset(${t.id})" class="w-8 h-8 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-xs flex items-center justify-center">
+                                <i class="fa-solid fa-rotate-right"></i>
+                            </button>
+                            <button onclick="mtDelete(${t.id})" class="w-8 h-8 rounded-lg hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 text-xs flex items-center justify-center">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- TOOL 4: TEXT ANALYZER ---
+        function taUpdate() {
+            const el = document.getElementById('ta-input');
+            if (!el) return;
+            const txt = el.value;
+            const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+            const chars = txt.length;
+            const noSpace = txt.replace(/\s/g, '').length;
+            const sentences = txt.split(/[.!?]+/).filter(s => s.trim().length > 0).length;
+            const paras = txt.split(/\n+/).filter(p => p.trim().length > 0).length;
+
+            const fmtTime = (minsFloat) => {
+                const totalSec = Math.ceil(minsFloat * 60);
+                if (totalSec === 0) return '0s';
+                if (totalSec < 60) return `${totalSec}s`;
+                return `${Math.floor(totalSec / 60)}m ${totalSec % 60}s`;
+            };
+
+            document.getElementById('ta-words').innerText = words;
+            document.getElementById('ta-chars').innerText = chars;
+            document.getElementById('ta-nospace').innerText = noSpace;
+            document.getElementById('ta-sent').innerText = sentences;
+            document.getElementById('ta-para').innerText = paras;
+            document.getElementById('ta-read').innerText = fmtTime(words / 200);
+            document.getElementById('ta-speak').innerText = fmtTime(words / 130);
+        }
+
+        function taTransform(mode) {
+            const el = document.getElementById('ta-input');
+            if (!el || !el.value) return;
+            let v = el.value;
+            if (mode === 'upper') v = v.toUpperCase();
+            if (mode === 'lower') v = v.toLowerCase();
+            if (mode === 'title') v = v.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+            if (mode === 'camel') v = v.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase());
+            if (mode === 'snake') v = v.trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+            if (mode === 'spaces') v = v.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+            if (mode === 'reverse') v = [...v].reverse().join('');
+            el.value = v;
+            taUpdate();
+        }
+
+        // --- TOOL 5: QR CODE ---
+        function qrRender() {
+            const wrap = document.getElementById('qr-canvas-wrap');
+            if (!wrap) return;
+            const text = document.getElementById('qr-text').value.trim() || 'https://opentools.app';
+            const fg = document.getElementById('qr-fg').value;
+            const bg = document.getElementById('qr-bg').value;
+            const size = parseInt(document.getElementById('qr-size').value) || 180;
+
+            wrap.style.backgroundColor = bg;
+            wrap.innerHTML = '';
+            try {
+                new QRCode(wrap, {
+                    text,
+                    width: size,
+                    height: size,
+                    colorDark: fg,
+                    colorLight: bg,
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            } catch (e) {
+                wrap.innerHTML = '<span class="text-xs text-rose-500">Input too long for QR code</span>';
+            }
+        }
+
+        function qrDownload() {
+            const wrap = document.getElementById('qr-canvas-wrap');
+            const canvas = wrap.querySelector('canvas');
+            const img = wrap.querySelector('img');
+            const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+            if (!dataUrl) return;
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = 'opentools-qrcode.png';
+            a.click();
+            showToast('QR Code PNG downloaded!');
+        }
+
+        // --- TOOL 6: PASSWORD & PASSPHRASE ---
+        let pwdCurrentMode = 'chars';
+        const WORD_BANK = ['orbit', 'cipher', 'velvet', 'falcon', 'glacier', 'quantum', 'cobalt', 'nebula', 'summit', 'ember', 'prism', 'anchor', 'cedar', 'beacon', 'zenith', 'harbor', 'matrix', 'quartz', 'breeze', 'voyage', 'atlas', 'spark', 'forest', 'horizon'];
+
+        function pwdSetMode(mode) {
+            pwdCurrentMode = mode;
+            const btnChars = document.getElementById('pwd-mode-chars');
+            const btnPhrase = document.getElementById('pwd-mode-phrase');
+            const boxChars = document.getElementById('pwd-char-controls');
+            const boxPhrase = document.getElementById('pwd-phrase-controls');
+
+            if (mode === 'chars') {
+                btnChars.className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                btnPhrase.className = 'px-3 py-1.5 rounded-lg text-slate-500';
+                boxChars.classList.remove('hidden');
+                boxPhrase.classList.add('hidden');
+            } else {
+                btnPhrase.className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                btnChars.className = 'px-3 py-1.5 rounded-lg text-slate-500';
+                boxPhrase.classList.remove('hidden');
+                boxChars.classList.add('hidden');
+            }
+            pwdGenerate();
+        }
+
+        function pwdCreateOne() {
+            if (pwdCurrentMode === 'phrase') {
+                const count = parseInt(document.getElementById('pwd-word-count').value) || 4;
+                const sep = document.getElementById('pwd-word-sep').value || '-';
+                const rand = new Uint32Array(count);
+                crypto.getRandomValues(rand);
+                return Array.from(rand).map(n => WORD_BANK[n % WORD_BANK.length]).join(sep);
+            }
+
+            const len = parseInt(document.getElementById('pwd-len-slider').value) || 18;
+            document.getElementById('pwd-len-display').innerText = len;
+            let pool = '';
+            if (document.getElementById('pwd-opt-up').checked) pool += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            if (document.getElementById('pwd-opt-low').checked) pool += 'abcdefghijklmnopqrstuvwxyz';
+            if (document.getElementById('pwd-opt-num').checked) pool += '0123456789';
+            if (document.getElementById('pwd-opt-sym').checked) pool += '!@#$%^&*()-_=+[]{}|;:,.<>?';
+            if (!pool) pool = 'abcdefghijklmnopqrstuvwxyz';
+
+            const arr = new Uint32Array(len);
+            crypto.getRandomValues(arr);
+            return Array.from(arr).map(n => pool[n % pool.length]).join('');
+        }
+
+        function pwdGenerate() {
+            const val = pwdCreateOne();
+            document.getElementById('pwd-main-out').value = val;
+
+            const bar = document.getElementById('pwd-entropy-bar');
+            const label = document.getElementById('pwd-entropy-text');
+            const bits = pwdCurrentMode === 'phrase'
+                ? (parseInt(document.getElementById('pwd-word-count').value) * 11)
+                : Math.round(val.length * 5.8);
+
+            if (bits < 50) {
+                bar.className = 'h-full bg-rose-500 transition-all duration-300';
+                bar.style.width = '35%';
+                label.className = 'text-rose-500';
+                label.innerText = `~${bits} bits (Weak)`;
+            } else if (bits < 80) {
+                bar.className = 'h-full bg-amber-500 transition-all duration-300';
+                bar.style.width = '68%';
+                label.className = 'text-amber-500';
+                label.innerText = `~${bits} bits (Good)`;
+            } else {
+                bar.className = 'h-full bg-emerald-500 transition-all duration-300';
+                bar.style.width = '100%';
+                label.className = 'text-emerald-500';
+                label.innerText = `~${bits} bits (Very Strong)`;
+            }
+        }
+
+        function pwdGenerateBulk() {
+            const box = document.getElementById('pwd-bulk-box');
+            box.classList.remove('hidden');
+            const items = Array.from({ length: 5 }, () => pwdCreateOne());
+            box.innerHTML = items.map(pw => `
+                <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                    <span class="truncate pr-2">${pw}</span>
+                    <button onclick="copyText('${pw.replace(/'/g, "\\'")}')" class="text-indigo-500 hover:underline shrink-0">Copy</button>
+                </div>
+            `).join('');
+        }
+
+        // --- TOOL 7: UUID & RANDOM PICKER ---
+        let drawnNumbers = new Set();
+
+        function uuidGen(count = 1) {
+            const list = [];
+            for (let i = 0; i < count; i++) {
+                if (crypto.randomUUID) {
+                    list.push(crypto.randomUUID());
+                } else {
+                    list.push('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                        const r = Math.random() * 16 | 0;
+                        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+                    }));
+                }
+            }
+            const out = document.getElementById('uuid-out');
+            out.rows = count > 1 ? 5 : 2;
+            out.value = list.join('\n');
+        }
+
+        function rndDrawNumber() {
+            const min = parseInt(document.getElementById('rnd-min').value) || 1;
+            const max = parseInt(document.getElementById('rnd-max').value) || 100;
+            const noDup = document.getElementById('rnd-nodup').checked;
+            if (min > max) return showToast('Min cannot exceed Max', 'error');
+
+            const rangeSize = max - min + 1;
+            if (noDup && drawnNumbers.size >= rangeSize) {
+                return showToast('All numbers in range drawn! Click Reset pool.', 'error');
+            }
+
+            let pick;
+            do {
+                pick = Math.floor(Math.random() * rangeSize) + min;
+            } while (noDup && drawnNumbers.has(pick));
+
+            if (noDup) drawnNumbers.add(pick);
+            document.getElementById('rnd-num-res').innerText = pick;
+        }
+
+        function rndResetHistory() {
+            drawnNumbers.clear();
+            document.getElementById('rnd-num-res').innerText = '—';
+            showToast('Number pool reset');
+        }
+
+        function rndPickWinner() {
+            const raw = document.getElementById('rnd-names').value;
+            const entries = raw.split('\n').map(s => s.trim()).filter(Boolean);
+            if (entries.length === 0) return showToast('Add at least one name', 'error');
+            const winner = entries[Math.floor(Math.random() * entries.length)];
+            document.getElementById('rnd-winner-out').innerText = `🎉 ${winner}`;
+        }
+
+        // --- TOOL 8: BMI, BMR & TDEE ---
+        let hcUnit = 'metric';
+
+        function hcSetUnit(unit) {
+            hcUnit = unit;
+            const bMet = document.getElementById('hc-unit-metric');
+            const bImp = document.getElementById('hc-unit-imp');
+            if (unit === 'metric') {
+                bMet.className = 'px-3 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400';
+                bImp.className = 'px-3 py-1 rounded-lg text-slate-500';
+                document.getElementById('hc-h-lbl').innerText = 'Height (cm)';
+                document.getElementById('hc-w-lbl').innerText = 'Weight (kg)';
+                document.getElementById('hc-height').value = 175;
+                document.getElementById('hc-weight').value = 70;
+            } else {
+                bImp.className = 'px-3 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400';
+                bMet.className = 'px-3 py-1 rounded-lg text-slate-500';
+                document.getElementById('hc-h-lbl').innerText = 'Height (in)';
+                document.getElementById('hc-w-lbl').innerText = 'Weight (lb)';
+                document.getElementById('hc-height').value = 69;
+                document.getElementById('hc-weight').value = 154;
+            }
+            hcCompute();
+        }
+
+        function hcCompute() {
+            const age = parseFloat(document.getElementById('hc-age').value) || 25;
+            let h = parseFloat(document.getElementById('hc-height').value) || 0;
+            let w = parseFloat(document.getElementById('hc-weight').value) || 0;
+            const act = parseFloat(document.getElementById('hc-activity').value) || 1.55;
+            const sex = document.querySelector('input[name="hc-sex"]:checked').value;
+
+            if (h <= 0 || w <= 0) return;
+
+            if (hcUnit === 'imperial') {
+                h = h * 2.54;
+                w = w * 0.453592;
+            }
+
+            const bmi = w / ((h / 100) ** 2);
+            const bmr = (10 * w) + (6.25 * h) - (5 * age) + (sex === 'male' ? 5 : -161);
+            const tdee = bmr * act;
+
+            document.getElementById('hc-bmi').innerText = bmi.toFixed(1);
+            document.getElementById('hc-bmr').innerText = Math.round(bmr).toLocaleString();
+            document.getElementById('hc-tdee').innerText = Math.round(tdee).toLocaleString();
+
+            const catEl = document.getElementById('hc-bmi-cat');
+            if (bmi < 18.5) { catEl.innerText = 'Underweight'; catEl.className = 'text-[11px] font-bold text-sky-500 mt-0.5'; }
+            else if (bmi < 25) { catEl.innerText = 'Normal Weight'; catEl.className = 'text-[11px] font-bold text-emerald-500 mt-0.5'; }
+            else if (bmi < 30) { catEl.innerText = 'Overweight'; catEl.className = 'text-[11px] font-bold text-amber-500 mt-0.5'; }
+            else { catEl.innerText = 'Obesity'; catEl.className = 'text-[11px] font-bold text-rose-500 mt-0.5'; }
+        }
+
+        function hcCopySummary() {
+            const bmi = document.getElementById('hc-bmi').innerText;
+            const cat = document.getElementById('hc-bmi-cat').innerText;
+            const bmr = document.getElementById('hc-bmr').innerText;
+            const tdee = document.getElementById('hc-tdee').innerText;
+            copyText(`Health Summary:\n- BMI: ${bmi} (${cat})\n- BMR: ${bmr} kcal/day\n- TDEE: ${tdee} kcal/day`, 'Health summary copied!');
+        }
+
+        // --- TOOL 9: PERCENTAGE, DISCOUNT & TIP ---
+        function pcSolve() {
+            const p1 = parseFloat(document.getElementById('pc-p1').value) || 0;
+            const v1 = parseFloat(document.getElementById('pc-v1').value) || 0;
+            document.getElementById('pc-r1').innerText = Number(((p1 / 100) * v1).toFixed(4));
+
+            const v2a = parseFloat(document.getElementById('pc-v2a').value) || 0;
+            const v2b = parseFloat(document.getElementById('pc-v2b').value) || 0;
+            document.getElementById('pc-r2').innerText = v2b !== 0 ? `${Number(((v2a / v2b) * 100).toFixed(2))}%` : '0%';
+
+            const price = parseFloat(document.getElementById('pc-price').value) || 0;
+            const disc = parseFloat(document.getElementById('pc-disc').value) || 0;
+            const saved = price * (disc / 100);
+            document.getElementById('pc-saved').innerText = `$${saved.toFixed(2)}`;
+            document.getElementById('pc-final').innerText = `$${(price - saved).toFixed(2)}`;
+
+            const bill = parseFloat(document.getElementById('pc-bill').value) || 0;
+            const tip = parseFloat(document.getElementById('pc-tip').value) || 0;
+            const ppl = Math.max(1, parseInt(document.getElementById('pc-ppl').value) || 1);
+            const total = bill * (1 + tip / 100);
+            document.getElementById('pc-bill-tot').innerText = `$${total.toFixed(2)}`;
+            document.getElementById('pc-each').innerText = `$${(total / ppl).toFixed(2)}`;
+        }
+
+        // --- TOOL 10: UNIT & DATA CONVERTER ---
+        const UC_UNITS = {
+            data: {
+                B: { name: 'Bytes (B)', f: 1 },
+                KB: { name: 'Kilobytes (KB - 10³)', f: 1e3 },
+                MB: { name: 'Megabytes (MB - 10⁶)', f: 1e6 },
+                GB: { name: 'Gigabytes (GB - 10⁹)', f: 1e9 },
+                TB: { name: 'Terabytes (TB - 10¹²)', f: 1e12 },
+                KiB: { name: 'Kibibytes (KiB - 2¹⁰)', f: 1024 },
+                MiB: { name: 'Mebibytes (MiB - 2²⁰)', f: 1048576 },
+                GiB: { name: 'Gibibytes (GiB - 2³⁰)', f: 1073741824 }
+            },
+            length: {
+                m: { name: 'Meters (m)', f: 1 },
+                km: { name: 'Kilometers (km)', f: 1000 },
+                cm: { name: 'Centimeters (cm)', f: 0.01 },
+                mm: { name: 'Millimeters (mm)', f: 0.001 },
+                mi: { name: 'Miles (mi)', f: 1609.344 },
+                ft: { name: 'Feet (ft)', f: 0.3048 },
+                in: { name: 'Inches (in)', f: 0.0254 }
+            },
+            weight: {
+                kg: { name: 'Kilograms (kg)', f: 1 },
+                g: { name: 'Grams (g)', f: 0.001 },
+                mg: { name: 'Milligrams (mg)', f: 1e-6 },
+                lb: { name: 'Pounds (lb)', f: 0.45359237 },
+                oz: { name: 'Ounces (oz)', f: 0.028349523 }
+            },
+            temp: {
+                C: { name: 'Celsius (°C)' },
+                F: { name: 'Fahrenheit (°F)' },
+                K: { name: 'Kelvin (K)' }
+            },
+            time: {
+                s: { name: 'Seconds (s)', f: 1 },
+                min: { name: 'Minutes (min)', f: 60 },
+                hr: { name: 'Hours (hr)', f: 3600 },
+                day: { name: 'Days', f: 86400 },
+                wk: { name: 'Weeks', f: 604800 }
+            }
+        };
+
+        function ucPopulateUnits() {
+            const cat = document.getElementById('uc-cat').value;
+            const uFrom = document.getElementById('uc-unit-from');
+            const uTo = document.getElementById('uc-unit-to');
+            const entries = Object.entries(UC_UNITS[cat]);
+
+            uFrom.innerHTML = entries.map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+            uTo.innerHTML = entries.map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+            if (entries.length > 2) uTo.selectedIndex = 2;
+            else if (entries.length > 1) uTo.selectedIndex = 1;
+            ucConvert('from');
+        }
+
+        function ucSwap() {
+            const uFrom = document.getElementById('uc-unit-from');
+            const uTo = document.getElementById('uc-unit-to');
+            const tmp = uFrom.value;
+            uFrom.value = uTo.value;
+            uTo.value = tmp;
+            ucConvert('from');
+        }
+
+        function ucConvert(dir) {
+            const cat = document.getElementById('uc-cat').value;
+            const u1 = dir === 'from' ? document.getElementById('uc-unit-from').value : document.getElementById('uc-unit-to').value;
+            const u2 = dir === 'from' ? document.getElementById('uc-unit-to').value : document.getElementById('uc-unit-from').value;
+            const inEl = dir === 'from' ? document.getElementById('uc-val-from') : document.getElementById('uc-val-to');
+            const outEl = dir === 'from' ? document.getElementById('uc-val-to') : document.getElementById('uc-val-from');
+
+            const val = parseFloat(inEl.value);
+            if (isNaN(val)) { outEl.value = ''; return; }
+
+            let res;
+            if (cat === 'temp') {
+                let celsius = val;
+                if (u1 === 'F') celsius = (val - 32) * 5 / 9;
+                if (u1 === 'K') celsius = val - 273.15;
+
+                if (u2 === 'C') res = celsius;
+                if (u2 === 'F') res = (celsius * 9 / 5) + 32;
+                if (u2 === 'K') res = celsius + 273.15;
+            } else {
+                const base = val * UC_UNITS[cat][u1].f;
+                res = base / UC_UNITS[cat][u2].f;
+            }
+            outEl.value = Number(res.toPrecision(8));
+        }
+
+        // --- TOOL 11: JSON FORMATTER ---
+        function jfFormat(spaces) {
+            const area = document.getElementById('jf-area');
+            const status = document.getElementById('jf-status');
+            try {
+                const parsed = JSON.parse(area.value);
+                area.value = JSON.stringify(parsed, null, spaces);
+                status.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-500';
+                status.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i>Valid JSON (${spaces}-space formatted)`;
+            } catch (err) {
+                status.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-500';
+                status.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1.5"></i>Invalid JSON: ${err.message}`;
+            }
+        }
+
+        function jfMinify() {
+            const area = document.getElementById('jf-area');
+            const status = document.getElementById('jf-status');
+            try {
+                const parsed = JSON.parse(area.value);
+                area.value = JSON.stringify(parsed);
+                status.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-500';
+                status.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i>Valid JSON (Minified: ${area.value.length} bytes)`;
+            } catch (err) {
+                status.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-500';
+                status.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1.5"></i>Invalid JSON: ${err.message}`;
+            }
+        }
+
+        function jfSample() {
+            document.getElementById('jf-area').value = '{"app":"OpenTools","version":2.0,"offlineReady":true,"tools":["Pomodoro","JSON","QR","UnitConverter"]}';
+            jfFormat(2);
+        }
+
+        // --- TOOL 12: BASE64, URL & COLOR CONVERTER ---
+        function dcCodec(mode) {
+            const el = document.getElementById('dc-text');
+            const v = el.value;
+            if (!v) return;
+            try {
+                if (mode === 'b64enc') el.value = btoa(unescape(encodeURIComponent(v)));
+                if (mode === 'b64dec') el.value = decodeURIComponent(escape(atob(v.trim())));
+                if (mode === 'urlenc') el.value = encodeURIComponent(v);
+                if (mode === 'urldec') el.value = decodeURIComponent(v);
+            } catch (e) {
+                showToast('Invalid input string for decoding', 'error');
+            }
+        }
+
+        function dcFromHex(hexInput) {
+            let hex = hexInput.trim();
+            if (!hex.startsWith('#')) hex = '#' + hex;
+            if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) return;
+
+            document.getElementById('dc-picker').value = hex;
+            document.getElementById('dc-hex').value = hex.toLowerCase();
+
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            document.getElementById('dc-rgb').value = `rgb(${r}, ${g}, ${b})`;
+
+            const rN = r / 255, gN = g / 255, bN = b / 255;
+            const max = Math.max(rN, gN, bN), min = Math.min(rN, gN, bN);
+            let h = 0, s = 0, l = (max + min) / 2;
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                if (max === rN) h = ((gN - bN) / d + (gN < bN ? 6 : 0)) / 6;
+                else if (max === gN) h = ((bN - rN) / d + 2) / 6;
+                else h = ((rN - gN) / d + 4) / 6;
+            }
+            document.getElementById('dc-hsl').value = `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+        }
+
+        /* ==========================================================================
+           7. GLOBAL KEYBOARD SHORTCUTS & INITIALIZATION
+           ========================================================================== */
+        document.getElementById('desktop-search').addEventListener('input', e => {
+            searchQuery = e.target.value;
+            document.getElementById('mobile-search').value = searchQuery;
+            renderGrid();
+        });
+
+        document.getElementById('mobile-search').addEventListener('input', e => {
+            searchQuery = e.target.value;
+            document.getElementById('desktop-search').value = searchQuery;
+            renderGrid();
+        });
+
+        document.addEventListener('keydown', e => {
+            const tag = document.activeElement.tagName;
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                const target = window.innerWidth >= 768 ? document.getElementById('desktop-search') : document.getElementById('mobile-search');
+                target.focus();
+                target.select();
+                return;
+            }
+
+            if (e.altKey && e.key.toLowerCase() === 't') {
+                e.preventDefault();
+                cycleTheme();
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                if (!document.getElementById('shortcuts-modal').classList.contains('hidden')) closeShortcutsModal();
+                else if (!document.getElementById('tool-modal').classList.contains('hidden')) closeToolModal();
+                return;
+            }
+
+            if (!isTyping) {
+                if (e.key === '/') {
+                    e.preventDefault();
+                    const target = window.innerWidth >= 768 ? document.getElementById('desktop-search') : document.getElementById('mobile-search');
+                    target.focus();
+                } else if (e.key === '?') {
+                    e.preventDefault();
+                    openShortcutsModal();
+                }
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('footer-year').innerText = new Date().getFullYear();
+            applyTheme(currentTheme);
+            updateFavoritesUI();
+            renderRecentBar();
+            renderGrid();
+        });
+    </script>
+</body>
+</html>
